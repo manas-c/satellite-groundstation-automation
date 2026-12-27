@@ -57,3 +57,16 @@
       ansible.builtin.debug:
         msg: "INTERNET UNAVAILABLE"
       when: internet_check.rc != 0
+
+    - name: Generate monitoring report data
+      ansible.builtin.set_fact:
+        monitoring_report:
+          hostname: "{{ ansible_facts.hostname }}"
+          network_interfaces: "{{ network_interfaces.stdout_lines }}"
+          default_gateway: "{{ gateway.stdout_lines }}"
+          dns_status: "{{ 'OK' if dns_check.rc == 0 else 'FAILED' }}"
+          internet_status: "{{ 'OK' if internet_check.rc == 0 else 'FAILED' }}"
+
+    - name: Export machine-readable monitoring data
+      ansible.builtin.debug:
+        msg: "MONITORING_JSON_BASE64={{ monitoring_report | to_json | b64encode }}"
