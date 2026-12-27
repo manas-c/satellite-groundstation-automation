@@ -1,0 +1,59 @@
+---
+- name: Satellite Ground Station Health Check
+  hosts: local
+  gather_facts: true
+
+  tasks:
+    - name: Display hostname
+      ansible.builtin.debug:
+        msg: "Ground Station: {{ ansible_facts.hostname }}"
+
+    - name: Check network interfaces
+      ansible.builtin.command: ip -brief address
+      register: network_interfaces
+      changed_when: false
+
+    - name: Display network interfaces
+      ansible.builtin.debug:
+        var: network_interfaces.stdout_lines
+
+    - name: Check default gateway
+      ansible.builtin.command: ip route show default
+      register: gateway
+      changed_when: false
+
+    - name: Display default gateway
+      ansible.builtin.debug:
+        var: gateway.stdout_lines
+
+    - name: Check DNS resolution
+      ansible.builtin.command: getent hosts google.com
+      register: dns_check
+      changed_when: false
+      failed_when: false
+
+    - name: Display DNS status
+      ansible.builtin.debug:
+        msg: "DNS operational"
+      when: dns_check.rc == 0
+
+    - name: Display DNS failure
+      ansible.builtin.debug:
+        msg: "DNS resolution failed"
+      when: dns_check.rc != 0
+
+    - name: Check internet connectivity
+      ansible.builtin.command: ping -c 3 -W 2 1.1.1.1
+      register: internet_check
+      changed_when: false
+      failed_when: false
+
+    - name: Display internet connected status
+      ansible.builtin.debug:
+        msg: "INTERNET CONNECTED"
+      when: internet_check.rc == 0
+
+    - name: Display internet unavailable status
+      ansible.builtin.debug:
+        msg: "INTERNET UNAVAILABLE"
+      when: internet_check.rc != 0
